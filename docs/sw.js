@@ -1,5 +1,5 @@
 // Offline support: network first (so updates arrive right away), cached copy when offline.
-const CACHE = 'counter-v1.0.1';
+const CACHE = 'counter-v1.0.2';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/db.js', './js/ui.js', './js/icons.js', './js/sound.js', './js/snow.js',

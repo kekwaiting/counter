@@ -7,7 +7,7 @@ import {
   bindRow, closeSwiped, inlineRename, makeDraggable, onLongPress,
 } from './ui.js';
 
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 const SUPPORT_EMAIL = 'kekwaiting@gmail.com';
 const MAX_GROUPS = 100;
 const MAX_COUNTERS = 200;
@@ -289,7 +289,7 @@ function GroupsScreen(route, ctx) {
     <div class="scroller"><div class="list"></div></div></div>`);
   const list = el.querySelector('.list');
   if (!groups.length) {
-    list.innerHTML = '<div class="empty">Create your first group</div>';
+    list.innerHTML = `<div class="empty">Create your first group.<br><br>Tap ${icon('plusCircle', 'inline')} to start.</div>`;
   } else {
     list.innerHTML = `<div class="sec">${groups.map(g => groupRowHTML(g, 'list')).join('')}</div>`;
     list.querySelectorAll('[data-gid]').forEach(rw => {
@@ -686,10 +686,10 @@ function SettingsScreen(route, ctx) {
   $('[data-a=back]').onclick = back;
   $('[data-a=report]').onclick = report;
   $('.switch input').addEventListener('change', e => { setSetting('sounds', e.target.checked); setSoundEnabled(e.target.checked); });
-  el.querySelectorAll('[data-theme]').forEach(b => b.addEventListener('click', () => {
-    setSetting('theme', b.dataset.theme);
-    applyTheme();
-    refresh();
+  el.querySelectorAll('[data-theme]').forEach(b => b.addEventListener('click', async () => {
+    S.settings.theme = b.dataset.theme;
+    await db.setMeta('theme', b.dataset.theme);
+    themeChanged();
   }));
   $('[data-a=export]').onclick = exportData;
   $('[data-a=import]').onclick = importData;
@@ -809,6 +809,16 @@ function applyTheme() {
   if (meta) meta.content = t === 'light' ? '#f2f2f7' : '#000000';
 }
 
+// iOS home-screen apps repaint the status bar only when the page loads, so after a theme change
+// the app reloads itself and comes back to the same screen. In a normal browser tab no reload is needed.
+const isStandalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+function themeChanged() {
+  applyTheme();
+  if (!isStandalone()) { refresh(); return; }
+  try { sessionStorage.setItem('counter-stack', JSON.stringify(stack)); } catch (e) { /* private mode */ }
+  location.reload();
+}
+
 async function loadState() {
   const [groups, counters, meta] = await Promise.all([db.getAll('groups'), db.getAll('counters'), db.getMeta()]);
   S.groups = new Map(groups.map(g => [g.id, g]));
@@ -823,13 +833,16 @@ async function init() {
   setSoundEnabled(S.settings.sounds);
   checkAutoResets(false);
   const last = S.settings.lastGroupId && S.groups.get(S.settings.lastGroupId);
-  stack = last ? [{ screen: 'groups' }, { screen: 'group', gid: last.id }] : [{ screen: 'groups' }];
+  let saved = null;            // screens to return to after a theme-change reload
+  try { saved = JSON.parse(sessionStorage.getItem('counter-stack')); sessionStorage.removeItem('counter-stack'); } catch (e) { /* none */ }
+  stack = Array.isArray(saved) && saved.length && saved.every(r => r && SCREENS[r.screen]) ? saved
+    : last ? [{ screen: 'groups' }, { screen: 'group', gid: last.id }] : [{ screen: 'groups' }];
   render();
 
   initAudio();
   document.addEventListener('touchstart', () => {}, { passive: true });     // enables :active on iOS
   matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
-    if (S.settings.theme === 'system') { applyTheme(); refresh(); }
+    if (S.settings.theme === 'system') themeChanged();
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAutoResets(true); });
   setInterval(() => checkAutoResets(true), 60000);
