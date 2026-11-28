@@ -69,13 +69,15 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .row .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--fillc); transition: width .25s ease; z-index: 0; }
 .row-in { position: relative; z-index: 2; flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 10px 10px 16px; }
 .r-left { flex: 1; min-width: 0; }
-.r-name { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.r-sub { font-size: 12px; opacity: .75; margin-top: 2px; }
-.r-sub:empty { display: none; }
-.r-val { display: flex; align-items: center; gap: 6px; font-size: 34px; font-weight: 300; font-variant-numeric: tabular-nums; }
+/* name and goal line hug their text, so the snow clear-zone is only as wide as the text */
+.r-name { font-size: 18px; width: fit-content; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.r-sub { display: flex; align-items: center; gap: 5px; width: fit-content; font-size: 13.5px; margin-top: 2px; }
+.r-sub .goal-t { opacity: .78; }
+.r-sub.off { display: none; }
+.r-val { font-size: 34px; font-weight: 300; font-variant-numeric: tabular-nums; }
 .chk { display: none; }
 .done .chk { display: inline-grid; }
-.r-val .chk .ic { width: 22px; height: 22px; }
+.r-sub .chk .ic { width: 17px; height: 17px; }
 .r-btn { flex: none; width: 56px; height: 56px; border-radius: 10px; display: grid; place-items: center; background: var(--btn); color: var(--fg); }
 .r-btn .ic { width: 28px; height: 28px; }
 .r-btn.plus:active { filter: brightness(1.18); }
@@ -91,8 +93,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .total-slot.bottom { margin-top: 16px; }
 .total-slot .rw { margin-bottom: 0; }
 
-.divider { display: flex; align-items: center; gap: 10px; margin: 16px 4px 14px; color: var(--muted);
-  font-size: 13px; text-transform: uppercase; letter-spacing: .05em; min-height: 18px; }
+.divider { display: flex; align-items: center; gap: 10px; margin: 8px 4px 6px; color: var(--muted);
+  font-size: 13px; text-transform: uppercase; letter-spacing: .05em; min-height: 34px; touch-action: pan-y; }
 .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--sep); }
 .divider.empty:not(.editable) { gap: 0; }
 .divider.empty:not(.editable) .cap { display: none; }
@@ -113,10 +115,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* ---------- counter screen ---------- */
 .cs-body { flex: 1; position: relative; isolation: isolate; overflow: hidden; background: var(--c); color: var(--fg); }
 .cs-in { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; padding: 36px 20px 0; }
-.cs-name { font-weight: 600; font-size: 19px; text-align: center; max-width: 100%; overflow-wrap: anywhere; }
-.cs-val { display: flex; align-items: center; gap: 10px; margin-top: 4px; font-size: 84px; font-weight: 250; font-variant-numeric: tabular-nums; line-height: 1.1; }
-.cs-val .chk .ic { width: 36px; height: 36px; }
-.cs-goal { font-size: 15px; opacity: .75; min-height: 20px; }
+.cs-name { font-weight: 600; font-size: 20px; text-align: center; max-width: 100%; overflow-wrap: anywhere; }
+.cs-val { margin-top: 4px; font-size: 84px; font-weight: 250; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.cs-goal { display: flex; align-items: center; gap: 6px; font-size: 16.5px; min-height: 22px; }
+.cs-goal .goal-t { opacity: .78; }
+.cs-goal .chk .ic { width: 20px; height: 20px; }
+.cs-goal.off { visibility: hidden; }
 .cs-note { margin-top: 40px; opacity: .75; font-size: 15px; }
 .cs-btn { width: min(64vw, 300px); aspect-ratio: 2.31; border-radius: 16px; background: var(--btn); color: var(--fg); display: grid; place-items: center; }
 .cs-btn .ic { width: 40px; height: 40px; }

@@ -174,6 +174,22 @@ export function bindRow(rw, { onTap, onLong, actions } = {}) {
   }
 }
 
+// plain long press (no tap / swipe), e.g. on the caption line between blocks
+export function onLongPress(el, fn) {
+  let st = null;
+  const cancel = () => { if (st) { clearTimeout(st.timer); st = null; } };
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  el.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    st = { x: e.clientX, y: e.clientY, id: e.pointerId, timer: setTimeout(() => { st = null; fn(); }, 480) };
+  });
+  el.addEventListener('pointermove', e => {
+    if (st && e.pointerId === st.id && Math.hypot(e.clientX - st.x, e.clientY - st.y) > 8) cancel();
+  });
+  el.addEventListener('pointerup', cancel);
+  el.addEventListener('pointercancel', cancel);
+}
+
 /* ---------------- inline rename (like F2 in a file manager) ---------------- */
 export function inlineRename(el, current, onSave, { allowEmpty = false, placeholder = '' } = {}) {
   const input = h(`<input class="rename" type="text" maxlength="60" enterkeyhint="done" placeholder="${esc(placeholder)}">`);

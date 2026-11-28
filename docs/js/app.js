@@ -4,7 +4,7 @@ import { attachSnow, isPowder } from './snow.js';
 import { icon } from './icons.js';
 import {
   h, esc, popMenu, actionSheet, confirmDialog, promptDialog, toast,
-  bindRow, closeSwiped, inlineRename, makeDraggable,
+  bindRow, closeSwiped, inlineRename, makeDraggable, onLongPress,
 } from './ui.js';
 
 const VERSION = '1.0.0';
@@ -107,7 +107,10 @@ function paintCounter(el, c) {
   if (fill) fill.style.width = hasGoal ? `${Math.max(0, Math.min(1, val / c.goal)) * 100}%` : '0';
   el.classList.toggle('done', hasGoal && val >= c.goal);
   const sub = el.querySelector('.r-sub, .cs-goal');
-  if (sub) sub.textContent = hasGoal ? `Goal: ${fmt(c.goal)}` : '';
+  if (sub) {
+    sub.classList.toggle('off', !hasGoal);
+    sub.querySelector('.goal-t').textContent = hasGoal ? `Goal: ${fmt(c.goal)}` : '';
+  }
 }
 
 function updateViews(c) {
@@ -127,8 +130,9 @@ function counterRowHTML(c, mode) {
     <div class="row${hasGoal ? ' has-goal' : ''}" style="${styleVars(v)}">
       <div class="fill"></div>
       <div class="row-in">
-        <div class="r-left"><div class="r-name">${esc(c.name)}</div><div class="r-sub"></div></div>
-        <div class="r-val"><span class="chk">${icon('check')}</span><span class="num"></span></div>
+        <div class="r-left"><div class="r-name">${esc(c.name)}</div>
+          <div class="r-sub off"><span class="goal-t"></span><span class="chk">${icon('check')}</span></div></div>
+        <div class="r-val"><span class="num"></span></div>
         ${right}
       </div>
     </div></div>`;
@@ -356,6 +360,8 @@ function buildCounterList(list, g, mode, ctx) {
   }
   if (total && g.totalAtBottom) parts.push(`<div class="total-slot bottom">${totalHTML}</div>`);
   list.innerHTML = parts.join('');
+  const divider = list.querySelector('.divider');
+  if (divider && mode === 'list') onLongPress(divider, () => go({ screen: 'reorder', gid: g.id }));
   list.querySelectorAll('[data-cid]').forEach(rw => {
     const c = S.counters.get(rw.dataset.cid);
     paintCounter(rw, c);
@@ -368,7 +374,7 @@ function buildCounterList(list, g, mode, ctx) {
     if (isPowder(c.name)) {
       ctx.later.push(() => ctx.snows.push(attachSnow(rw.querySelector('.row'), {
         mode: 'row', color: realColor(c.color),
-        protect: () => [rw.querySelector('.r-left'), rw.querySelector('.r-val'), rw.querySelector('.r-btn')],
+        protect: () => [...rw.querySelectorAll('.r-name, .r-sub:not(.off), .r-val, .r-btn')],
       })));
     }
   });
@@ -439,8 +445,8 @@ function CounterScreen(route, ctx) {
     <div class="cs-body" data-cid="${c.id}" style="${styleVars(v)}">
       <div class="cs-in">
         <div class="cs-name">${esc(c.name)}</div>
-        <div class="cs-val"><span class="num"></span><span class="chk">${icon('check')}</span></div>
-        <div class="cs-goal"></div>
+        <div class="cs-val"><span class="num"></span></div>
+        <div class="cs-goal off"><span class="goal-t"></span><span class="chk">${icon('check')}</span></div>
         ${c.isTotal ? '<div class="cs-note">Σ Sum of all other counters in this group</div>'
           : `<button class="cs-btn plus" aria-label="Add">${icon('plusBold')}</button>
              <button class="cs-btn minus" aria-label="Subtract">${icon('minusBold')}</button>`}
@@ -465,7 +471,7 @@ function CounterScreen(route, ctx) {
   if (isPowder(c.name)) {
     ctx.later.push(() => ctx.snows.push(attachSnow(body, {
       mode: 'screen', color: realColor(c.color),
-      protect: () => [...body.querySelectorAll('.cs-name, .cs-val, .cs-goal, .cs-note, .cs-btn')],
+      protect: () => [...body.querySelectorAll('.cs-name, .cs-val, .cs-goal:not(.off), .cs-note, .cs-btn')],
     })));
   }
   return el;
