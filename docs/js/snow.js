@@ -114,7 +114,7 @@ export function attachSnow(container, { mode = 'row', color = '#ffffff', protect
   installDefs();
   const layer = document.createElement('div');
   layer.className = 'snow';
-  layer.style.color = luminance(color) > 0.6 ? '#6fb6ff' : '#ffffff';
+  layer.style.color = luminance(color) > 0.55 ? '#3d8bdf' : '#ffffff';   // blue flakes on light backgrounds
   container.insertBefore(layer, container.firstChild);
 
   const speed = mode === 'screen' ? SCREEN_SPEED : ROW_SPEED;

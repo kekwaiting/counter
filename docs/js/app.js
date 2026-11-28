@@ -1,5 +1,5 @@
 import * as db from './db.js';
-import { play, setSoundEnabled, unlockAudio } from './sound.js';
+import { play, setSoundEnabled, initAudio } from './sound.js';
 import { attachSnow, isPowder } from './snow.js';
 import { icon } from './icons.js';
 import {
@@ -7,14 +7,15 @@ import {
   bindRow, closeSwiped, inlineRename, makeDraggable, onLongPress,
 } from './ui.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const SUPPORT_EMAIL = 'kekwaiting@gmail.com';
 const MAX_GROUPS = 100;
 const MAX_COUNTERS = 200;
-const PALETTE = ['default', '#384e59', '#27436b', '#282e78', '#2f3e99', '#00529b',
-  '#185a8c', '#03656e', '#036d63', '#086b3c', '#1f7224', '#57760e',
-  '#817e17', '#c46316', '#b55421', '#b24421', '#b23837', '#9d2e4f',
-  '#8d245c', '#772a72', '#5d1f84', '#4a1d84', '#523247', '#5d4038'];
+// 4 rows x 6: neutrals, blues/teals, greens/yellows/oranges, reds/pinks/violets; dark and light tones mixed
+const PALETTE = ['default', '#6b7280', '#a3aab5', '#d8dce3', '#e9dfcc', '#8a6a4f',
+  '#1e3a8a', '#2563eb', '#38bdf8', '#a5d8ff', '#0f9d9a', '#7ee0c8',
+  '#15803d', '#84cc16', '#facc15', '#fde68a', '#f59e0b', '#ea580c',
+  '#fdba8c', '#dc2626', '#f9a8b8', '#db2777', '#c4b5fd', '#7c3aed'];
 const PERIODS = [['day', 'Daily'], ['week', 'Weekly'], ['month', 'Monthly'], ['year', 'Yearly']];
 
 const S = {
@@ -45,13 +46,15 @@ function effectiveTheme() {
 const realColor = c => (!c || c === 'default' ? (effectiveTheme() === 'light' ? '#ffffff' : '#45484d') : c);
 function colorVars(c) {
   const col = realColor(c);
-  const light = luminance(col) > 0.6;
+  const L = luminance(col);
+  const light = L > 0.4;                                          // light background -> dark text
   return {
     c: col,
     fg: light ? '#111214' : '#ffffff',
-    btn: light ? `color-mix(in srgb, ${col} 92%, #000)` : `color-mix(in srgb, ${col} 82%, #fff)`,
-    dim: light ? col : `color-mix(in srgb, ${col} 45%, #000)`,     // unfilled part of a goal row
-    fill: light ? `color-mix(in srgb, ${col} 70%, #5aaeff)` : col,
+    btn: light ? `color-mix(in srgb, ${col} 90%, #000)` : `color-mix(in srgb, ${col} 82%, #fff)`,
+    // goal rows: unfilled part is a paler (light colours) or darker (dark colours) tone of the same colour
+    dim: light ? `color-mix(in srgb, ${col} 45%, #fff)` : `color-mix(in srgb, ${col} 45%, #000)`,
+    fill: L > 0.85 ? `color-mix(in srgb, ${col} 70%, #5aaeff)` : col,
   };
 }
 const styleVars = v => `--c:${v.c};--fg:${v.fg};--btn:${v.btn};--dim:${v.dim};--fillc:${v.fill}`;
@@ -196,7 +199,7 @@ function checkAutoResets(rerender) {
 /* ================= actions ================= */
 async function addGroup() {
   if (S.groups.size >= MAX_GROUPS) { toast(`Limit reached: ${MAX_GROUPS} groups`); return; }
-  const name = await promptDialog({ title: 'New Group', placeholder: 'e.g. Season 2025/26', confirm: 'Create' });
+  const name = await promptDialog({ title: 'New Group', confirm: 'Create' });
   if (!name) return;
   const t = now();
   const g = { id: uid(), name, order: maxOrder(groupsSorted()) + 1, createdAt: t, updatedAt: t, excludedCaption: '', totalAtBottom: false };
@@ -286,7 +289,7 @@ function GroupsScreen(route, ctx) {
     <div class="scroller"><div class="list"></div></div></div>`);
   const list = el.querySelector('.list');
   if (!groups.length) {
-    list.innerHTML = `<div class="empty">Create your first group, for example a season like <b>2025/26</b>.<br><br>Tap ${icon('plusCircle', 'inline')} to start.</div>`;
+    list.innerHTML = '<div class="empty">Create your first group</div>';
   } else {
     list.innerHTML = `<div class="sec">${groups.map(g => groupRowHTML(g, 'list')).join('')}</div>`;
     list.querySelectorAll('[data-gid]').forEach(rw => {
@@ -823,7 +826,7 @@ async function init() {
   stack = last ? [{ screen: 'groups' }, { screen: 'group', gid: last.id }] : [{ screen: 'groups' }];
   render();
 
-  ['touchend', 'click'].forEach(ev => document.addEventListener(ev, unlockAudio, { passive: true }));
+  initAudio();
   document.addEventListener('touchstart', () => {}, { passive: true });     // enables :active on iOS
   matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
     if (S.settings.theme === 'system') { applyTheme(); refresh(); }
