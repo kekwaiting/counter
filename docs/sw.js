@@ -1,5 +1,6 @@
-// Offline support: network first (so updates arrive right away), cached copy when offline.
-const CACHE = 'counter-v1.0.2';
+// Offline support, cache first: the app starts instantly from the cached copy and the cache is
+// refreshed in the background, so a new version shows up on the next launch.
+const CACHE = 'counter-v1.0.3';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/db.js', './js/ui.js', './js/icons.js', './js/sound.js', './js/snow.js',
@@ -8,7 +9,9 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE)
+    .then(c => c.addAll(ASSETS.map(a => new Request(a, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -17,24 +20,16 @@ self.addEventListener('activate', e => {
     .then(() => self.clients.claim()));
 });
 
-function fromNetwork(req) {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('timeout')), 3000);
-    fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => {
-      clearTimeout(timer);
-      if (res.ok) caches.open(CACHE).then(c => c.put(req, res.clone()));
-      resolve(res);
-    }, err => { clearTimeout(timer); reject(err); });
-  });
-}
-
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  e.respondWith(fromNetwork(req).catch(async () => {
-    const hit = await caches.match(req, { ignoreSearch: true });
-    if (hit) return hit;
-    if (req.mode === 'navigate') return caches.match('./index.html');
-    return Response.error();
-  }));
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(req, { ignoreSearch: true })
+      || (req.mode === 'navigate' ? await cache.match('./index.html') : null);
+    const refresh = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
+      .then(res => { if (res.ok) cache.put(req, res.clone()); return res; });
+    if (hit) { e.waitUntil(refresh.catch(() => {})); return hit; }
+    return refresh.catch(() => Response.error());
+  })());
 });

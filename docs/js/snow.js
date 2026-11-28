@@ -123,13 +123,39 @@ export function attachSnow(container, { mode = 'row', color = '#ffffff', protect
   let dead = false;
 
   const size = () => ({ W: container.clientWidth, H: container.clientHeight });
+  const isRow = mode !== 'screen';
+  const pad = isRow ? 4 : HOLE_PAD;                    // rows: tighter clear zone around text
+
+  // horizontal stretches not covered by text/buttons (rows: most flakes fall there)
+  function freeSpans(W) {
+    const r = container.getBoundingClientRect();
+    const busy = protect().filter(Boolean).map(el => el.getBoundingClientRect()).filter(b => b.width)
+      .map(b => [b.left - r.left - pad, b.right - r.left + pad]).sort((a, b) => a[0] - b[0]);
+    const spans = [];
+    let x = 0;
+    busy.forEach(([a, b]) => { if (a > x) spans.push([x, a]); x = Math.max(x, b); });
+    if (x < W) spans.push([x, W]);
+    return spans.filter(([a, b]) => b - a > SIZE * 0.5);
+  }
+
+  function candidateX(W, spans) {
+    if (isRow && spans.length && Math.random() < 0.8) {
+      let k = Math.random() * spans.reduce((s, [a, b]) => s + b - a, 0);
+      for (const [a, b] of spans) {
+        if (k <= b - a) return a + k - SIZE / 2;
+        k -= b - a;
+      }
+    }
+    return -SIZE * .3 + Math.random() * Math.max(1, W - SIZE * .4);
+  }
 
   function pickX(born, baseDuration, W) {
     // best candidate: the x farthest from flakes that started at about the same time
     const near = flakes.filter(fl => fl.born != null && Math.abs(fl.born - born) < baseDuration * 0.3).map(fl => fl.x);
+    const spans = isRow ? freeSpans(W) : [];
     let best = 0, bestD = -1;
     for (let t = 0; t < 12; t++) {
-      const x = -SIZE * .3 + Math.random() * Math.max(1, W - SIZE * .4);
+      const x = candidateX(W, spans);
       const d = near.length ? Math.min(...near.map(n => Math.abs(n - x))) : Infinity;
       if (d > bestD) { bestD = d; best = x; }
     }
@@ -164,7 +190,8 @@ export function attachSnow(container, { mode = 'row', color = '#ffffff', protect
   }
 
   const { W, H } = size();
-  const count = Math.max(3, Math.round(W * H / (SIZE * SIZE * 3.6)));
+  const base = W * H / (SIZE * SIZE * 3.6);
+  const count = isRow ? Math.max(4, Math.round(base * 1.35)) : Math.max(3, Math.round(base));   // rows: +35%
   Array.from({ length: count }, (_, i) => (i + Math.random()) / count)
     .sort(() => Math.random() - .5)
     .forEach(p => {
@@ -186,10 +213,10 @@ export function attachSnow(container, { mode = 'row', color = '#ffffff', protect
     const holes = protect().filter(Boolean).map(el => {
       const b = el.getBoundingClientRect();
       if (!b.width) return '';
-      return `<rect x='${f(b.left - r.left - HOLE_PAD)}' y='${f(b.top - r.top - HOLE_PAD)}' width='${f(b.width + 2 * HOLE_PAD)}' height='${f(b.height + 2 * HOLE_PAD)}' rx='10' fill='black'/>`;
+      return `<rect x='${f(b.left - r.left - pad)}' y='${f(b.top - r.top - pad)}' width='${f(b.width + 2 * pad)}' height='${f(b.height + 2 * pad)}' rx='${isRow ? 6 : 10}' fill='black'/>`;
     }).join('');
     const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${f(r.width)}' height='${f(r.height)}'>`
-      + `<defs><filter id='b' x='-20%' y='-20%' width='140%' height='140%'><feGaussianBlur stdDeviation='4'/></filter>`
+      + `<defs><filter id='b' x='-20%' y='-20%' width='140%' height='140%'><feGaussianBlur stdDeviation='${isRow ? 2.5 : 4}'/></filter>`
       + `<mask id='m'><rect width='100%' height='100%' fill='white'/><g filter='url(#b)'>${holes}</g></mask></defs>`
       + `<rect width='100%' height='100%' fill='black' mask='url(#m)'/></svg>`;
     const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;

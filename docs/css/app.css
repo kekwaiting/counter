@@ -83,6 +83,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .r-btn { flex: none; width: 56px; height: 56px; border-radius: 10px; display: grid; place-items: center; background: var(--btn); color: var(--fg); }
 .r-btn .ic { width: 28px; height: 28px; }
 .r-btn.plus:active { filter: brightness(1.18); }
+.row.powder .r-btn.plus { background: color-mix(in srgb, var(--btn) 45%, transparent); }   /* snow shows through */
 .r-btn.sigma { background: transparent; font-size: 30px; font-weight: 600; opacity: .9; }
 .r-btn.handle { touch-action: none; cursor: grab; }
 .r-chev { color: var(--muted); display: grid; }

@@ -7,7 +7,7 @@ import {
   bindRow, closeSwiped, inlineRename, makeDraggable, onLongPress,
 } from './ui.js';
 
-const VERSION = '1.0.2';
+const VERSION = '1.0.3';
 const SUPPORT_EMAIL = 'kekwaiting@gmail.com';
 const MAX_GROUPS = 100;
 const MAX_COUNTERS = 200;
@@ -130,7 +130,7 @@ function counterRowHTML(c, mode) {
     : c.isTotal ? '<div class="r-btn sigma" aria-hidden="true">Σ</div>'
       : `<button class="r-btn plus" aria-label="Add">${icon('plusBold')}</button>`;
   return `<div class="rw${c.isTotal ? ' is-total' : ''}" data-cid="${c.id}">${acts}
-    <div class="row${hasGoal ? ' has-goal' : ''}" style="${styleVars(v)}">
+    <div class="row${hasGoal ? ' has-goal' : ''}${mode === 'list' && isPowder(c.name) ? ' powder' : ''}" style="${styleVars(v)}">
       <div class="fill"></div>
       <div class="row-in">
         <div class="r-left"><div class="r-name">${esc(c.name)}</div>
@@ -377,7 +377,8 @@ function buildCounterList(list, g, mode, ctx) {
     if (isPowder(c.name)) {
       ctx.later.push(() => ctx.snows.push(attachSnow(rw.querySelector('.row'), {
         mode: 'row', color: realColor(c.color),
-        protect: () => [...rw.querySelectorAll('.r-name, .r-sub:not(.off), .r-val, .r-btn')],
+        // the + square itself is see-through for snow; only its glyph is kept clear
+        protect: () => [...rw.querySelectorAll('.r-name, .r-sub:not(.off), .r-val, .r-btn .ic, .r-btn.sigma')],
       })));
     }
   });
@@ -809,14 +810,11 @@ function applyTheme() {
   if (meta) meta.content = t === 'light' ? '#f2f2f7' : '#000000';
 }
 
-// iOS home-screen apps repaint the status bar only when the page loads, so after a theme change
-// the app reloads itself and comes back to the same screen. In a normal browser tab no reload is needed.
-const isStandalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+// Note: iOS home-screen apps repaint the status bar only at launch, so it follows a theme change
+// on the next start of the app.
 function themeChanged() {
   applyTheme();
-  if (!isStandalone()) { refresh(); return; }
-  try { sessionStorage.setItem('counter-stack', JSON.stringify(stack)); } catch (e) { /* private mode */ }
-  location.reload();
+  refresh();
 }
 
 async function loadState() {
@@ -833,10 +831,7 @@ async function init() {
   setSoundEnabled(S.settings.sounds);
   checkAutoResets(false);
   const last = S.settings.lastGroupId && S.groups.get(S.settings.lastGroupId);
-  let saved = null;            // screens to return to after a theme-change reload
-  try { saved = JSON.parse(sessionStorage.getItem('counter-stack')); sessionStorage.removeItem('counter-stack'); } catch (e) { /* none */ }
-  stack = Array.isArray(saved) && saved.length && saved.every(r => r && SCREENS[r.screen]) ? saved
-    : last ? [{ screen: 'groups' }, { screen: 'group', gid: last.id }] : [{ screen: 'groups' }];
+  stack = last ? [{ screen: 'groups' }, { screen: 'group', gid: last.id }] : [{ screen: 'groups' }];
   render();
 
   initAudio();
