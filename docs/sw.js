@@ -1,6 +1,6 @@
 // Offline support, cache first: the app starts instantly from the cached copy and the cache is
 // refreshed in the background, so a new version shows up on the next launch.
-const CACHE = 'counter-v1.0.3';
+const CACHE = 'counter-v1.0.4';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/db.js', './js/ui.js', './js/icons.js', './js/sound.js', './js/snow.js',

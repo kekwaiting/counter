@@ -7,7 +7,7 @@ import {
   bindRow, closeSwiped, inlineRename, makeDraggable, onLongPress,
 } from './ui.js';
 
-const VERSION = '1.0.3';
+const VERSION = '1.0.4';
 const SUPPORT_EMAIL = 'kekwaiting@gmail.com';
 const MAX_GROUPS = 100;
 const MAX_COUNTERS = 200;
@@ -43,18 +43,22 @@ function effectiveTheme() {
   if (S.settings.theme === 'system') return matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
   return S.settings.theme === 'light' ? 'light' : 'dark';
 }
-const realColor = c => (!c || c === 'default' ? (effectiveTheme() === 'light' ? '#ffffff' : '#45484d') : c);
+// default row colour: dark grey in the dark theme, light grey (stands out from the #f2f2f7 page) in the light one
+const realColor = c => (!c || c === 'default' ? (effectiveTheme() === 'light' ? '#dde1e8' : '#45484d') : c);
 function colorVars(c) {
   const col = realColor(c);
   const L = luminance(col);
   const light = L > 0.4;                                          // light background -> dark text
+  const isDefault = !c || c === 'default';
   return {
     c: col,
     fg: light ? '#111214' : '#ffffff',
     btn: light ? `color-mix(in srgb, ${col} 90%, #000)` : `color-mix(in srgb, ${col} 82%, #fff)`,
     // goal rows: unfilled part is a paler (light colours) or darker (dark colours) tone of the same colour
-    dim: light ? `color-mix(in srgb, ${col} 45%, #fff)` : `color-mix(in srgb, ${col} 45%, #000)`,
-    fill: L > 0.85 ? `color-mix(in srgb, ${col} 70%, #5aaeff)` : col,
+    dim: isDefault && light ? col
+      : light ? `color-mix(in srgb, ${col} 45%, #fff)` : `color-mix(in srgb, ${col} 45%, #000)`,
+    // near-white colours (and the light default grey) get a blue-tinted progress fill so it is visible
+    fill: L > 0.85 || (isDefault && light) ? `color-mix(in srgb, ${col} 55%, #5aaeff)` : col,
   };
 }
 const styleVars = v => `--c:${v.c};--fg:${v.fg};--btn:${v.btn};--dim:${v.dim};--fillc:${v.fill}`;
